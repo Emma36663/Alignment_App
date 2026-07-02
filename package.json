@@ -1,0 +1,9 @@
+{
+  "name": "alignment-explorer-v4",
+  "version": "4.0.0",
+  "description": "Sequence Alignment Explorer V4 -- Web app with design themes",
+  "scripts": {
+    "dev": "python _test_flask.py"
+  },
+  "private": true
+}

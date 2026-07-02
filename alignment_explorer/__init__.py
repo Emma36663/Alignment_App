@@ -1,0 +1,71 @@
+"""Alignment Explorer — tunable sequence alignment with affine gap penalties."""
+
+from alignment_explorer.scoring import (
+    identity_score,
+    titv_dna_score,
+    blosum62_score,
+    pam250_score,
+    gap_cost_linear,
+    gap_cost_affine,
+    BLOSUM62,
+    PAM250,
+)
+from alignment_explorer.alignment import needleman_wunsch, smith_waterman
+from alignment_explorer.metrics import percent_identity, gap_stats, coverage, alignment_summary
+from alignment_explorer.visualization import (
+    format_alignment_colored,
+    compare_two_alignments,
+    display_scoring_matrix,
+)
+from alignment_explorer.presets import (
+    get_preset,
+    PRESET_SEQUENCES,
+    GOOD_DNA_PARAMS,
+    BAD_DNA_PARAMS_GAP_HAPPY,
+    BAD_DNA_PARAMS_NO_GAPS,
+    GOOD_AFFINE_PARAMS,
+    BAD_AFFINE_PARAMS,
+    HBB_HUMAN_DNA,
+    HBB_MOUSE_DNA,
+    SARSCoV_SPIKE_DNA,
+    SARSCoV2_SPIKE_DNA,
+    SARSCoV_SPIKE_PROTEIN,
+    SARSCoV2_SPIKE_PROTEIN,
+    GATCCAG_SEQ1,
+    GATCCAG_SEQ2,
+)
+
+__all__ = [
+    "identity_score",
+    "titv_dna_score",
+    "blosum62_score",
+    "pam250_score",
+    "gap_cost_linear",
+    "gap_cost_affine",
+    "BLOSUM62",
+    "PAM250",
+    "needleman_wunsch",
+    "smith_waterman",
+    "percent_identity",
+    "gap_stats",
+    "coverage",
+    "alignment_summary",
+    "format_alignment_colored",
+    "compare_two_alignments",
+    "display_scoring_matrix",
+    "get_preset",
+    "PRESET_SEQUENCES",
+    "GOOD_DNA_PARAMS",
+    "BAD_DNA_PARAMS_GAP_HAPPY",
+    "BAD_DNA_PARAMS_NO_GAPS",
+    "GOOD_AFFINE_PARAMS",
+    "BAD_AFFINE_PARAMS",
+    "HBB_HUMAN_DNA",
+    "HBB_MOUSE_DNA",
+    "SARSCoV_SPIKE_DNA",
+    "SARSCoV2_SPIKE_DNA",
+    "SARSCoV_SPIKE_PROTEIN",
+    "SARSCoV2_SPIKE_PROTEIN",
+    "GATCCAG_SEQ1",
+    "GATCCAG_SEQ2",
+]

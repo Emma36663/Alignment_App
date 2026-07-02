@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alignment Explorer</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="container">
+  <h1>Alignment Explorer</h1>
+  <p class="subtitle">
+    Needleman-Wunsch (global) and Smith-Waterman (local) alignment
+    with linear and affine gap penalties.
+  </p>
+
+  {% if error %}
+  <div class="error">{{ error }}</div>
+  {% endif %}
+
+  <form method="post">
+    <!-- ── Preset selector ── -->
+    <div class="form-group">
+      <label for="preset">Load Preset</label>
+      <select id="preset">
+        <option value="">-- choose a preset pair --</option>
+        {% for label in preset_pairs_json %}
+        <option value="{{ label }}">{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <!-- ── Sequences ── -->
+    <div class="seq-row">
+      <div class="form-group">
+        <label for="seq1">Sequence 1</label>
+        <textarea id="seq1" name="seq1" rows="5" placeholder="GATCCAG">{{ form.seq1 or '' }}</textarea>
+      </div>
+      <div class="form-group">
+        <label for="seq2">Sequence 2</label>
+        <textarea id="seq2" name="seq2" rows="5" placeholder="GACCAG">{{ form.seq2 or '' }}</textarea>
+      </div>
+    </div>
+
+    <!-- ── Alignment type ── -->
+    <fieldset>
+      <legend>Alignment Type</legend>
+      <label class="radio-inline">
+        <input type="radio" name="alignment_type" value="global"
+               {{ 'checked' if form.alignment_type != 'local' else '' }}> Global (Needleman-Wunsch)
+      </label>
+      <label class="radio-inline">
+        <input type="radio" name="alignment_type" value="local"
+               {{ 'checked' if form.alignment_type == 'local' else '' }}> Local (Smith-Waterman)
+      </label>
+    </fieldset>
+
+    <!-- ── Gap model ── -->
+    <fieldset>
+      <legend>Gap Model</legend>
+      <label class="radio-inline">
+        <input type="radio" name="gap_model" value="linear" id="gap-linear"
+               {{ 'checked' if form.gap_model != 'affine' else '' }}> Linear
+      </label>
+      <label class="radio-inline">
+        <input type="radio" name="gap_model" value="affine" id="gap-affine"
+               {{ 'checked' if form.gap_model == 'affine' else '' }}> Affine
+      </label>
+    </fieldset>
+
+    <!-- ── Scoring function ── -->
+    <div class="form-group">
+      <label for="scoring">Scoring Function</label>
+      <select name="scoring" id="scoring">
+        <option value="identity" {{ 'selected' if form.scoring == 'identity' else '' }}>Identity (DNA)</option>
+        <option value="titv" {{ 'selected' if form.scoring == 'titv' else '' }}>Transition / Transversion (DNA)</option>
+        <option value="blosum62" {{ 'selected' if form.scoring == 'blosum62' else '' }}>BLOSUM62 (Protein)</option>
+        <option value="pam250" {{ 'selected' if form.scoring == 'pam250' else '' }}>PAM250 (Protein)</option>
+      </select>
+    </div>
+
+    <!-- ── Dynamic parameters ── -->
+    <fieldset class="params" id="params-identity">
+      <legend>Scoring Parameters</legend>
+      <div class="param-row">
+        <label>Match: <input type="number" name="match" value="{{ form.match or 1 }}" step="any"></label>
+        <label>Mismatch: <input type="number" name="mismatch" value="{{ form.mismatch or -1 }}" step="any"></label>
+      </div>
+    </fieldset>
+
+    <fieldset class="params" id="params-titv" style="display:none">
+      <legend>Scoring Parameters</legend>
+      <div class="param-row">
+        <label>Match: <input type="number" name="match" value="{{ form.match or 1 }}" step="any"></label>
+        <label>Mismatch: <input type="number" name="mismatch" value="{{ form.mismatch or -1 }}" step="any"></label>
+        <label>Transition: <input type="number" name="transition" value="{{ form.transition or -1 }}" step="any"></label>
+        <label>Transversion: <input type="number" name="transversion" value="{{ form.transversion or -2 }}" step="any"></label>
+      </div>
+    </fieldset>
+
+    <div class="params" id="params-matrix" style="display:none">
+      <p class="note">BLOSUM62 / PAM250 matrices have fixed values — no tunable parameters.</p>
+    </div>
+
+    <fieldset class="params" id="params-linear">
+      <legend>Gap Parameters</legend>
+      <div class="param-row">
+        <label>Gap Penalty: <input type="number" name="gap_penalty" value="{{ form.gap_penalty or -2 }}" step="any"></label>
+      </div>
+    </fieldset>
+
+    <fieldset class="params" id="params-affine" style="display:none">
+      <legend>Gap Parameters</legend>
+      <div class="param-row">
+        <label>Gap Open: <input type="number" name="gap_open" value="{{ form.gap_open or 5 }}" step="any"></label>
+        <label>Gap Extend: <input type="number" name="gap_extend" value="{{ form.gap_extend or 1 }}" step="any"></label>
+      </div>
+    </fieldset>
+
+    <button type="submit">Run Alignment</button>
+  </form>
+
+  <!-- ── Results ── -->
+  {% if summary %}
+  <section class="results">
+    <h2>Alignment Results</h2>
+
+    <table class="metrics">
+      <tr><th>Score</th><td>{{ summary.score }}</td></tr>
+      <tr><th>Percent Identity</th><td>{{ summary.percent_identity }}%</td></tr>
+      <tr><th>Alignment Length</th><td>{{ summary.alignment_length }}</td></tr>
+      <tr><th>Gaps in Seq 1</th><td>{{ summary.num_gaps_in_seq1 }}</td></tr>
+      <tr><th>Gaps in Seq 2</th><td>{{ summary.num_gaps_in_seq2 }}</td></tr>
+      <tr><th>Max Gap Length</th><td>{{ summary.max_gap_length }}</td></tr>
+      <tr><th>Total Gaps</th><td>{{ summary.total_gaps }}</td></tr>
+      <tr><th>Coverage Seq 1</th><td>{{ summary.coverage_seq1 }}</td></tr>
+      <tr><th>Coverage Seq 2</th><td>{{ summary.coverage_seq2 }}</td></tr>
+    </table>
+
+    <h3>Alignment</h3>
+    <pre class="alignment">{{ alignment_html | safe }}</pre>
+  </section>
+  {% endif %}
+</div>
+
+<script>
+// ── Preset pairs data ──
+const PRESET_PAIRS = {{ preset_pairs_json | tojson | safe }};
+
+// ── Toggle parameter visibility ──
+function updateParams() {
+  const scoring = document.getElementById("scoring").value;
+  const gapLinear = document.getElementById("gap-linear");
+  const isAffine = gapLinear && !gapLinear.checked;
+
+  // Scoring params
+  document.getElementById("params-identity").style.display = (scoring === "identity") ? "" : "none";
+  document.getElementById("params-titv").style.display = (scoring === "titv") ? "" : "none";
+  document.getElementById("params-matrix").style.display = (scoring === "blosum62" || scoring === "pam250") ? "" : "none";
+
+  // Gap params
+  document.getElementById("params-linear").style.display = isAffine ? "none" : "";
+  document.getElementById("params-affine").style.display = isAffine ? "" : "none";
+}
+
+// ── Auto-fill sequences from preset ──
+document.getElementById("preset").addEventListener("change", function () {
+  const label = this.value;
+  if (label && PRESET_PAIRS[label]) {
+    document.getElementById("seq1").value = PRESET_PAIRS[label][0];
+    document.getElementById("seq2").value = PRESET_PAIRS[label][1];
+  }
+});
+
+// Listen for scoring / gap model changes
+document.getElementById("scoring").addEventListener("change", updateParams);
+document.querySelectorAll("input[name='gap_model']").forEach(function (el) {
+  el.addEventListener("change", updateParams);
+});
+
+// Run once on page load to set initial visibility
+document.addEventListener("DOMContentLoaded", function () {
+  // Ensure the correct "checked" state drives initial visibility
+  const gapModelInputs = document.querySelectorAll("input[name='gap_model']");
+  if (gapModelInputs.length > 0) {
+    updateParams();
+  }
+});
+</script>
+</body>
+</html>
